@@ -1,3 +1,4 @@
+
 package com.clap2esp.app.alarm
 
 import android.app.AlarmManager
@@ -37,19 +38,23 @@ class AlarmActivity : AppCompatActivity() {
             orientation = LinearLayout.VERTICAL
             setPadding(20, 20, 20, 20)
         }
+
         val header = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
         }
+
         header.addView(Button(this).apply {
             text = "←"
             setOnClickListener { finish() }
         })
+
         header.addView(TextView(this).apply {
             text = "Alarms"
             textSize = 25f
             setPadding(16, 0, 0, 0)
         })
+
         root.addView(header)
 
         root.addView(TextView(this).apply {
@@ -62,12 +67,16 @@ class AlarmActivity : AppCompatActivity() {
             text = "+ Add alarm"
             setOnClickListener { showAlarmEditor(null) }
         }
+
         root.addView(addButton)
 
         val scroll = ScrollView(this)
-        listContainer = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        listContainer = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+        }
         scroll.addView(listContainer)
         root.addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f))
+
         setContentView(root)
         renderAlarms()
     }
@@ -80,7 +89,10 @@ class AlarmActivity : AppCompatActivity() {
 
     private fun renderAlarms() {
         listContainer.removeAllViews()
-        val alarms = repository.load().sortedWith(compareBy<AlarmItem> { it.hour }.thenBy { it.minute })
+
+        val alarms = repository.load()
+            .sortedWith(compareBy<AlarmItem> { it.hour }.thenBy { it.minute })
+
         if (alarms.isEmpty()) {
             listContainer.addView(TextView(this).apply {
                 text = "No alarms yet."
@@ -94,63 +106,87 @@ class AlarmActivity : AppCompatActivity() {
             val card = LinearLayout(this).apply {
                 orientation = LinearLayout.VERTICAL
                 setPadding(14, 12, 14, 12)
+
                 val params = LinearLayout.LayoutParams(-1, -2)
                 params.topMargin = 12
                 layoutParams = params
+
                 setBackgroundResource(android.R.drawable.dialog_holo_light_frame)
             }
+
             val top = LinearLayout(this).apply {
                 orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.CENTER_VERTICAL
             }
+
             top.addView(TextView(this).apply {
-                text = String.format(Locale.getDefault(), "%02d:%02d", alarm.hour, alarm.minute)
+                text = String.format(
+                    Locale.getDefault(),
+                    "%02d:%02d",
+                    alarm.hour,
+                    alarm.minute
+                )
                 textSize = 27f
                 layoutParams = LinearLayout.LayoutParams(0, -2, 1f)
             })
+
             top.addView(Switch(this).apply {
                 isChecked = alarm.enabled
                 setOnCheckedChangeListener { _, checked ->
                     updateAlarm(alarm.copy(enabled = checked))
                 }
             })
+
             card.addView(top)
-            val dayText = if (alarm.days.isEmpty()) "Once" else alarm.days.sorted().joinToString(" · ") {
-                when (it) {
-                    Calendar.MONDAY -> "Mon"
-                    Calendar.TUESDAY -> "Tue"
-                    Calendar.WEDNESDAY -> "Wed"
-                    Calendar.THURSDAY -> "Thu"
-                    Calendar.FRIDAY -> "Fri"
-                    Calendar.SATURDAY -> "Sat"
-                    else -> "Sun"
+
+            val dayText = if (alarm.days.isEmpty()) {
+                "Once"
+            } else {
+                alarm.days.sorted().joinToString(" · ") {
+                    when (it) {
+                        Calendar.MONDAY -> "Mon"
+                        Calendar.TUESDAY -> "Tue"
+                        Calendar.WEDNESDAY -> "Wed"
+                        Calendar.THURSDAY -> "Thu"
+                        Calendar.FRIDAY -> "Fri"
+                        Calendar.SATURDAY -> "Sat"
+                        else -> "Sun"
+                    }
                 }
             }
+
             card.addView(TextView(this).apply {
                 text = dayText
                 textSize = 14f
             })
+
             card.addView(TextView(this).apply {
                 text = "${alarm.address}${normalizePath(alarm.command)}"
                 textSize = 13f
                 setPadding(0, 4, 0, 0)
             })
+
             val actions = LinearLayout(this).apply {
                 orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.END
             }
+
             actions.addView(Button(this).apply {
                 text = "Edit"
                 setOnClickListener { showAlarmEditor(alarm) }
             })
+
             actions.addView(Button(this).apply {
                 text = "Delete"
                 setOnClickListener {
                     scheduler.cancel(alarm.id)
-                    repository.save(repository.load().filterNot { it.id == alarm.id })
+                    repository.save(
+                        repository.load().filterNot { it.id == alarm.id }
+                    )
                     renderAlarms()
                 }
             })
+
             card.addView(actions)
             listContainer.addView(card)
         }
@@ -166,56 +202,95 @@ class AlarmActivity : AppCompatActivity() {
         }
 
         val timeButton = Button(this).apply {
-            text = String.format(Locale.getDefault(), "%02d:%02d", selectedHour, selectedMinute)
+            text = String.format(
+                Locale.getDefault(),
+                "%02d:%02d",
+                selectedHour,
+                selectedMinute
+            )
+
             setOnClickListener {
-                TimePickerDialog(this@AlarmActivity, { _, hour, minute ->
-                    selectedHour = hour
-                    selectedMinute = minute
-                    text = String.format(Locale.getDefault(), "%02d:%02d", hour, minute)
-                }, selectedHour, selectedMinute, true).show()
+                TimePickerDialog(
+                    this@AlarmActivity,
+                    { _, hour, minute ->
+                        selectedHour = hour
+                        selectedMinute = minute
+
+                        text = String.format(
+                            Locale.getDefault(),
+                            "%02d:%02d",
+                            hour,
+                            minute
+                        )
+                    },
+                    selectedHour,
+                    selectedMinute,
+                    true
+                ).show()
             }
         }
-        content.addView(TextView(this).apply { text = "Time"; textSize = 14f })
+
+        content.addView(TextView(this).apply {
+            text = "Time"
+            textSize = 14f
+        })
+
         content.addView(timeButton)
 
         content.addView(TextView(this).apply {
             text = "Repeat (leave all unchecked for a one-time alarm)"
             setPadding(0, 12, 0, 4)
         })
+
         val dayChecks = linkedMapOf<Int, CheckBox>()
-        val dayRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+
+        val dayRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+        }
+
         val dayLabels = listOf(
-            Calendar.MONDAY to "M", Calendar.TUESDAY to "T", Calendar.WEDNESDAY to "W",
-            Calendar.THURSDAY to "T", Calendar.FRIDAY to "F", Calendar.SATURDAY to "S",
+            Calendar.MONDAY to "M",
+            Calendar.TUESDAY to "T",
+            Calendar.WEDNESDAY to "W",
+            Calendar.THURSDAY to "T",
+            Calendar.FRIDAY to "F",
+            Calendar.SATURDAY to "S",
             Calendar.SUNDAY to "S"
         )
+
         dayLabels.forEach { (day, label) ->
             val check = CheckBox(this).apply {
                 text = label
                 isChecked = existing?.days?.contains(day) == true
             }
+
             dayChecks[day] = check
             dayRow.addView(check)
         }
+
         val dayScroll = HorizontalScrollView(this).apply {
             isHorizontalScrollBarEnabled = false
             addView(dayRow)
         }
+
         content.addView(dayScroll)
 
         val savedEspAddress = SettingsRepository(this).load().espAddress
+
         val addressEdit = EditText(this).apply {
             hint = "ESP32 IP address (e.g. 192.168.0.240)"
-            singleLine = true
+            isSingleLine = true
             setText(existing?.address ?: savedEspAddress)
         }
+
         content.addView(addressEdit)
 
         val commandEdit = EditText(this).apply {
             hint = "Command path (e.g. /on)"
-            singleLine = true
+            isSingleLine = true
             setText(existing?.command ?: "/toggle")
         }
+
         content.addView(commandEdit)
 
         AlertDialog.Builder(this)
@@ -226,85 +301,141 @@ class AlarmActivity : AppCompatActivity() {
             .setPositiveButton("Save", null)
             .create()
             .also { dialog ->
+
                 dialog.setOnShowListener {
-                    dialog.getButton(AlertDialog.BUTTON_NEUTRAL).setOnClickListener {
-                        val testAddress = normalizeAddress(addressEdit.text.toString())
-                        val testCommand = normalizePath(commandEdit.text.toString())
-                        val testUrl = try {
-                            AlarmUrl.build(testAddress, testCommand)
-                        } catch (e: Exception) {
-                            Toast.makeText(this, e.message ?: "Invalid address or command", Toast.LENGTH_LONG).show()
-                            return@setOnClickListener
-                        }
-                        Thread {
-                            val success = try {
-                                val connection = java.net.URL(testUrl).openConnection() as java.net.HttpURLConnection
-                                try {
-                                    connection.requestMethod = "GET"
-                                    connection.connectTimeout = 3000
-                                    connection.readTimeout = 3000
-                                    connection.responseCode in 200..299
-                                } finally {
-                                    connection.disconnect()
-                                }
-                            } catch (_: Exception) {
-                                false
-                            }
-                            runOnUiThread {
+
+                    dialog.getButton(AlertDialog.BUTTON_NEUTRAL)
+                        .setOnClickListener {
+
+                            val testAddress =
+                                normalizeAddress(addressEdit.text.toString())
+
+                            val testCommand =
+                                normalizePath(commandEdit.text.toString())
+
+                            val testUrl = try {
+                                AlarmUrl.build(testAddress, testCommand)
+                            } catch (e: Exception) {
                                 Toast.makeText(
                                     this,
-                                    if (success) "HTTP request successful" else "HTTP request failed",
+                                    e.message ?: "Invalid address or command",
                                     Toast.LENGTH_LONG
                                 ).show()
+                                return@setOnClickListener
                             }
-                        }.start()
-                    }
-                    dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
-                        val address = normalizeAddress(addressEdit.text.toString())
-                        val command = normalizePath(commandEdit.text.toString())
-                        try {
-                            AlarmUrl.build(address, command)
-                        } catch (e: Exception) {
-                            Toast.makeText(this, e.message ?: "Invalid address or command", Toast.LENGTH_LONG).show()
-                            return@setOnClickListener
+
+                            Thread {
+                                val success = try {
+                                    val connection =
+                                        java.net.URL(testUrl).openConnection()
+                                            as java.net.HttpURLConnection
+
+                                    try {
+                                        connection.requestMethod = "GET"
+                                        connection.connectTimeout = 3000
+                                        connection.readTimeout = 3000
+                                        connection.responseCode in 200..299
+                                    } finally {
+                                        connection.disconnect()
+                                    }
+                                } catch (_: Exception) {
+                                    false
+                                }
+
+                                runOnUiThread {
+                                    Toast.makeText(
+                                        this,
+                                        if (success) {
+                                            "HTTP request successful"
+                                        } else {
+                                            "HTTP request failed"
+                                        },
+                                        Toast.LENGTH_LONG
+                                    ).show()
+                                }
+                            }.start()
                         }
 
-                        val item = AlarmItem(
-                            id = existing?.id ?: System.currentTimeMillis(),
-                            hour = selectedHour,
-                            minute = selectedMinute,
-                            days = dayChecks.filterValues { it.isChecked }.keys,
-                            address = address,
-                            command = command,
-                            enabled = existing?.enabled ?: true
-                        )
-                        val updated = repository.load().filterNot { it.id == item.id } + item
-                        repository.save(updated)
-                        scheduler.schedule(item)
-                        ensureExactAlarmPermissionIfNeeded()
-                        renderAlarms()
-                        dialog.dismiss()
-                    }
+                    dialog.getButton(AlertDialog.BUTTON_POSITIVE)
+                        .setOnClickListener {
+
+                            val address =
+                                normalizeAddress(addressEdit.text.toString())
+
+                            val command =
+                                normalizePath(commandEdit.text.toString())
+
+                            try {
+                                AlarmUrl.build(address, command)
+                            } catch (e: Exception) {
+                                Toast.makeText(
+                                    this,
+                                    e.message ?: "Invalid address or command",
+                                    Toast.LENGTH_LONG
+                                ).show()
+                                return@setOnClickListener
+                            }
+
+                            val item = AlarmItem(
+                                id = existing?.id ?: System.currentTimeMillis(),
+                                hour = selectedHour,
+                                minute = selectedMinute,
+                                days = dayChecks.filterValues {
+                                    it.isChecked
+                                }.keys,
+                                address = address,
+                                command = command,
+                                enabled = existing?.enabled ?: true
+                            )
+
+                            val updated = repository.load()
+                                .filterNot { it.id == item.id } + item
+
+                            repository.save(updated)
+                            scheduler.schedule(item)
+                            ensureExactAlarmPermissionIfNeeded()
+                            renderAlarms()
+                            dialog.dismiss()
+                        }
                 }
+
                 dialog.show()
             }
     }
 
     private fun updateAlarm(item: AlarmItem) {
-        repository.save(repository.load().map { if (it.id == item.id) item else it })
-        if (item.enabled) scheduler.schedule(item) else scheduler.cancel(item.id)
+        repository.save(
+            repository.load().map {
+                if (it.id == item.id) item else it
+            }
+        )
+
+        if (item.enabled) {
+            scheduler.schedule(item)
+        } else {
+            scheduler.cancel(item.id)
+        }
+
         renderAlarms()
     }
 
     private fun ensureExactAlarmPermissionIfNeeded() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             val manager = getSystemService(ALARM_SERVICE) as AlarmManager
+
             if (!manager.canScheduleExactAlarms()) {
-                Toast.makeText(this, "Allow exact alarms for on-time delivery.", Toast.LENGTH_LONG).show()
+                Toast.makeText(
+                    this,
+                    "Allow exact alarms for on-time delivery.",
+                    Toast.LENGTH_LONG
+                ).show()
+
                 try {
-                    startActivity(Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM).apply {
-                        data = Uri.parse("package:$packageName")
-                    })
+                    startActivity(
+                        Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM).apply {
+                            data = Uri.parse("package:$packageName")
+                        }
+                    )
                 } catch (_: Exception) {
                     // Inexact alarm fallback remains scheduled.
                 }
@@ -313,7 +444,11 @@ class AlarmActivity : AppCompatActivity() {
     }
 
     private fun normalizeAddress(value: String): String =
-        value.trim().removePrefix("http://").removePrefix("https://").trim().trimEnd('/')
+        value.trim()
+            .removePrefix("http://")
+            .removePrefix("https://")
+            .trim()
+            .trimEnd('/')
 
     private fun normalizePath(value: String): String =
         "/" + value.trim().trimStart('/')
