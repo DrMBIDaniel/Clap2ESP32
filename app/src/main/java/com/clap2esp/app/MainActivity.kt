@@ -13,6 +13,7 @@ import android.widget.TextView
 import android.content.ClipData
 import android.content.ClipboardManager
 import com.clap2esp.app.settings.SettingsActivity
+import com.clap2esp.app.alarm.AlarmActivity
 import android.graphics.Color
 import android.text.SpannableStringBuilder
 import android.text.Spanned
@@ -75,6 +76,7 @@ class MainActivity : AppCompatActivity() {
 val startButton=findViewById<Button>(R.id.startButton)
 val stopButton=findViewById<Button>(R.id.stopButton)
 val settingsButton=findViewById<Button>(R.id.settingsButton)
+val alarmsButton=findViewById<Button>(R.id.alarmsButton)
 val testButton=findViewById<Button>(R.id.testButton)
 val copyLogButton=findViewById<Button>(R.id.copyLogButton)
 val clearLogButton=findViewById<Button>(R.id.clearLogButton)
@@ -115,7 +117,11 @@ val clearLogButton=findViewById<Button>(R.id.clearLogButton)
             
         }
 
-        settingsButton.setOnClickListener{
+        alarmsButton.setOnClickListener {
+    startActivity(Intent(this, AlarmActivity::class.java))
+}
+
+settingsButton.setOnClickListener{
     startActivity(Intent(this,SettingsActivity::class.java))
 }
         testButton.setOnClickListener{

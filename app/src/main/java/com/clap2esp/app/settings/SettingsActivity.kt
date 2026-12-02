@@ -5,6 +5,7 @@ import android.widget.*
 import androidx.appcompat.app.AppCompatActivity
 import com.clap2esp.app.R
 import com.clap2esp.app.network.ConnectionTester
+import com.clap2esp.app.network.HttpUrlBuilder
 import android.view.View
 
 class SettingsActivity : AppCompatActivity() {
@@ -101,21 +102,18 @@ updateModeUI()
 
         saveButton.setOnClickListener {
 
-            var address = ipEdit.text.toString().trim()
-
-            address = address
-                .removePrefix("http://")
-                .removePrefix("https://")
-                .trim()
+            val address = HttpUrlBuilder.normalizeAddress(
+                ipEdit.text.toString()
+            )
 
             val timeout =
                 timeoutEdit.text.toString().toIntOrNull() ?: 550
 
             val newSettings = SettingsModel(
                 espAddress = address,
-                togglePath = togglePathEdit.text.toString().trim(),
-                onPath = primaryPathEdit.text.toString().trim(),
-                offPath = secondaryPathEdit.text.toString().trim(),
+                togglePath = HttpUrlBuilder.normalizePath(togglePathEdit.text.toString()),
+                onPath = HttpUrlBuilder.normalizePath(primaryPathEdit.text.toString()),
+                offPath = HttpUrlBuilder.normalizePath(secondaryPathEdit.text.toString()),
                 
                 mode = if (toggleMode.isChecked) 0 else 1,
                 sequence = if (doubleSingle.isChecked) 0 else 1,

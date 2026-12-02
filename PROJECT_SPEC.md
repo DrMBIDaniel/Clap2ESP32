@@ -102,3 +102,19 @@ HTTP REST requests
 
 Target device:
 ESP32
+
+
+---
+
+## 7. Scheduled HTTP Alarms (new)
+
+The application can store multiple scheduled alarms. Each alarm contains:
+- local time (hour and minute);
+- optional repeat days (no selected days means one-time);
+- ESP32 address;
+- HTTP command path;
+- enabled/disabled state.
+
+At the scheduled time, the app sends an HTTP GET request. The address and path are normalized using the same URL builder as the clap-command settings. Alarm schedules are restored after device reboot and after system time/time-zone changes.
+
+Exact-alarm access is requested from Android when needed. If access is not granted, the app uses Android's inexact idle-compatible alarm fallback and informs the user that delivery may be delayed.

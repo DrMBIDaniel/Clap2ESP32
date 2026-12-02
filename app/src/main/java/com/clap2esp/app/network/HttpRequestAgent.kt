@@ -40,20 +40,13 @@ override fun sendSecondary(): Boolean {
 
             val address = settings.espAddress
 
-            val url = when (command) {
-
-    "toggle" ->
-        "http://$address${settings.togglePath}"
-
-    "primary" ->
-        "http://$address${settings.onPath}"
-
-    "secondary" ->
-        "http://$address${settings.offPath}"
-
-    else ->
-        "http://$address${settings.togglePath}"
-}
+            val path = when (command) {
+                "toggle" -> settings.togglePath
+                "primary" -> settings.onPath
+                "secondary" -> settings.offPath
+                else -> settings.togglePath
+            }
+            val url = HttpUrlBuilder.build(address, path)
 
            Logger.log(
     "GET $command",
